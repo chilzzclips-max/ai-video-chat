@@ -1,91 +1,106 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en" class="h-full dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Render — AI Video Generator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Render — AI Video Studio</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #050507;
+            color: #f4f4f6;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes pulseAmbient {
+            0%, 100% { opacity: 0.35; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 0.55; transform: translate(-48%, -52%) scale(1.08); }
+        }
         @keyframes floatOrb {
             0%, 100% { transform: translate(0, 0) scale(1); }
-            50% { transform: translate(30px, -40px) scale(1.15); }
+            50% { transform: translate(25px, -30px) scale(1.1); }
         }
-        @keyframes pulseGlow {
-            0%, 100% { opacity: 0.6; transform: scale(1); }
-            50% { opacity: 0.9; transform: scale(1.05); }
+        .animate-ambient-main {
+            animation: pulseAmbient 8s ease-in-out infinite;
         }
-        .animate-orb-1 {
-            animation: floatOrb 9s ease-in-out infinite;
+        .animate-ambient-sub {
+            animation: floatOrb 11s ease-in-out infinite reverse;
         }
-        .animate-orb-2 {
-            animation: floatOrb 12s ease-in-out infinite reverse;
+        /* Obsidian Frosted Glass */
+        .obsidian-glass {
+            background: rgba(18, 18, 22, 0.72);
+            backdrop-filter: blur(28px);
+            -webkit-backdrop-filter: blur(28px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
         }
-        .animate-glow {
-            animation: pulseGlow 6s ease-in-out infinite;
+        .obsidian-dock {
+            background: rgba(20, 20, 25, 0.85);
+            backdrop-filter: blur(32px);
+            -webkit-backdrop-filter: blur(32px);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.9), inset 0 1px 0 0 rgba(255, 255, 255, 0.09);
         }
-        /* Light frosted glass aesthetic mimicking the reference */
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.75);
-            backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
         }
-        .glass-input-dock {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(30px);
-            -webkit-backdrop-filter: blur(30px);
-            border: 1px solid rgba(255, 255, 255, 0.8);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
         }
     </style>
 </head>
-<body class="h-full bg-[#fbf9f6] text-slate-800 flex flex-col justify-between overflow-hidden relative font-sans">
+<body class="h-full flex flex-col justify-between overflow-hidden relative selection:bg-amber-500/30 selection:text-amber-200">
 
-    <!-- Ambient Floating Gradient Orbs (Matching reference color transition) -->
-    <div class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 bg-gradient-to-tr from-sky-300/40 via-amber-200/50 to-rose-300/40 rounded-full blur-3xl pointer-events-none animate-glow"></div>
-    <div class="absolute bottom-1/4 left-1/3 w-64 h-64 bg-gradient-to-br from-indigo-200/30 to-orange-200/40 rounded-full blur-3xl pointer-events-none animate-orb-2"></div>
+    <!-- Luxury Dark Ambient Lighting Orbs -->
+    <div class="fixed top-1/3 left-1/2 w-[340px] h-[340px] bg-gradient-to-tr from-amber-500/20 via-orange-600/15 to-purple-600/20 rounded-full blur-[95px] pointer-events-none animate-ambient-main"></div>
+    <div class="fixed bottom-1/4 right-1/4 w-[260px] h-[260px] bg-gradient-to-bl from-indigo-500/15 via-rose-500/10 to-transparent rounded-full blur-[85px] pointer-events-none animate-ambient-sub"></div>
 
     <!-- Top Navigation Bar -->
-    <header class="relative z-10 px-4 py-3 flex items-center justify-between border-b border-slate-200/60 bg-white/40 backdrop-blur-md">
-        <div class="flex items-center gap-2">
-            <button class="w-9 h-9 rounded-full glass-panel flex items-center justify-center text-slate-600 shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"/></svg>
+    <header class="relative z-20 px-4 py-3.5 flex items-center justify-between border-b border-white/[0.06] bg-[#050507]/60 backdrop-blur-xl">
+        <div class="flex items-center gap-2.5">
+            <button onclick="clearChat()" title="New Session" class="w-9 h-9 rounded-full obsidian-glass flex items-center justify-center text-zinc-400 hover:text-white active:scale-95 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 12h10m-10 6h16"/></svg>
             </button>
-            <div class="glass-panel px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 flex items-center gap-1.5 shadow-sm">
-                <span>Render v1.0</span>
-                <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            <div class="obsidian-glass px-3.5 py-1.5 rounded-full text-xs font-medium text-zinc-200 flex items-center gap-2 tracking-wide">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]"></span>
+                <span>Render <span class="text-zinc-500 font-normal">Studio</span></span>
             </div>
         </div>
-        <div class="w-9 h-9 rounded-full glass-panel flex items-center justify-center text-slate-600 shadow-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-        </div>
+        <button onclick="clearChat()" class="w-9 h-9 rounded-full obsidian-glass flex items-center justify-center text-zinc-400 hover:text-white active:scale-95 transition-all">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 4v16m8-8H4"/></svg>
+        </button>
     </header>
 
     <!-- Main Chat Stream -->
-    <main id="chat-container" class="relative z-10 flex-1 overflow-y-auto p-4 space-y-4 max-w-lg w-full mx-auto flex flex-col justify-end">
-        <div class="glass-panel p-4 rounded-3xl max-w-[85%] self-start shadow-sm text-sm text-slate-700 leading-relaxed">
-            Welcome to <span class="font-semibold text-slate-900">Render</span>! Describe the video you want to generate, and I'll spin up the background pipeline for you. ✨
+    <main id="chat-container" class="relative z-10 flex-1 overflow-y-auto px-4 py-5 space-y-4 max-w-lg w-full mx-auto flex flex-col justify-end">
+        <div class="obsidian-glass p-4 rounded-3xl max-w-[88%] self-start text-sm text-zinc-300 leading-relaxed">
+            Welcome to <span class="font-semibold text-white tracking-tight">Render</span>. Describe the scene you want to direct, and I’ll spin up the cloud pipeline.
         </div>
     </main>
 
     <!-- Bottom Interactive Input Dock -->
-    <div class="relative z-10 p-4 max-w-lg w-full mx-auto">
-        <div class="glass-input-dock p-3 rounded-3xl shadow-xl space-y-3">
-            <input id="prompt-input" type="text" placeholder="Chat with Render..." class="w-full bg-transparent px-2 text-sm text-slate-800 placeholder-slate-400 focus:outline-none">
+    <div class="relative z-20 p-4 pb-5 max-w-lg w-full mx-auto">
+        <div class="obsidian-dock p-3 rounded-[28px] space-y-2.5">
+            <input id="prompt-input" type="text" autocomplete="off" placeholder="Describe your scene..." onkeypress="if(event.key === 'Enter') sendPrompt()" class="w-full bg-transparent px-2.5 pt-1 text-[15px] text-white placeholder-zinc-500 focus:outline-none">
             
-            <div class="flex items-center justify-between pt-1 border-t border-slate-200/50">
-                <div class="flex items-center gap-1">
-                    <button class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    </button>
-                    <button class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-colors">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z"/></svg>
+            <div class="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+                <div class="flex items-center gap-1.5">
+                    <button onclick="insertSamplePrompt()" title="Insert Sample Prompt" class="px-3 h-8 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.06] text-[11px] font-medium text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5 transition-colors">
+                        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        <span>Inspire</span>
                     </button>
                 </div>
-                <button onclick="sendPrompt()" class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:opacity-90 transition-opacity w-10 h-10 rounded-full text-white shadow-md flex items-center justify-center">
-                    <svg class="w-4 h-4 transform rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19V5m0 0l-7 7m7-7l7 7"/></svg>
+                <button onclick="sendPrompt()" class="bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-500 hover:brightness-110 active:scale-95 transition-all w-9 h-9 rounded-full text-white shadow-[0_0_20px_rgba(245,158,11,0.35)] flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 12h14M12 5l7 7-7 7"/></svg>
                 </button>
             </div>
         </div>
@@ -96,6 +111,32 @@
         const SUPABASE_ANON_KEY = "sb_publishable_K4tPF8PMZNKDgGUtP6Zi-w_u1muB4Si";
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        function insertSamplePrompt() {
+            const samples = [
+                "A slow cinematic drone glide over misty emerald mountains at sunrise, golden sunbeams piercing low clouds, 4k photorealistic",
+                "Close-up macro shot of raindrops falling onto dark volcanic rock in slow motion, moody studio rim lighting",
+                "A sleek matte black sports car cruising along a coastal cliff highway at dusk, warm reflections on the ocean"
+            ];
+            const input = document.getElementById('prompt-input');
+            input.value = samples[Math.floor(Math.random() * samples.length)];
+            input.focus();
+        }
+
+        function clearChat() {
+            const chatContainer = document.getElementById('chat-container');
+            chatContainer.innerHTML = `
+                <div class="obsidian-glass p-4 rounded-3xl max-w-[88%] self-start text-sm text-zinc-300 leading-relaxed">
+                    New studio session ready. Describe the scene you want to render.
+                </div>`;
+        }
+
+        function copyText(text, btnElement, label) {
+            navigator.clipboard.writeText(text);
+            const original = btnElement.innerText;
+            btnElement.innerText = label;
+            setTimeout(() => { btnElement.innerText = original; }, 1800);
+        }
+
         async function sendPrompt() {
             const input = document.getElementById('prompt-input');
             const promptText = input.value.trim();
@@ -103,11 +144,12 @@
 
             const chatContainer = document.getElementById('chat-container');
             
-            // Append User Bubble with warm accent gradient
-            chatContainer.innerHTML += `
-                <div class="glass-panel p-3.5 rounded-3xl max-w-[85%] ml-auto text-sm bg-gradient-to-r from-orange-500 to-rose-500 text-white shadow-md border-0">
-                    ${promptText}
-                </div>`;
+            // Append User Bubble
+            const userBubble = document.createElement('div');
+            userBubble.className = "p-3.5 px-4 rounded-3xl max-w-[85%] ml-auto text-sm bg-gradient-to-br from-zinc-800 to-zinc-900 border border-white/10 text-zinc-100 shadow-lg leading-relaxed";
+            userBubble.textContent = promptText;
+            chatContainer.appendChild(userBubble);
+
             input.value = '';
             chatContainer.scrollTop = chatContainer.scrollHeight;
 
@@ -118,47 +160,89 @@
                 .select();
 
             if (error) {
-                chatContainer.innerHTML += `
-                    <div class="glass-panel p-3.5 rounded-3xl max-w-[85%] text-sm bg-red-50 text-red-700 border-red-200">
-                        Error creating job: ${error.message}
-                    </div>`;
+                const errBubble = document.createElement('div');
+                errBubble.className = "obsidian-glass p-3.5 rounded-3xl max-w-[85%] text-sm bg-red-950/40 text-red-300 border-red-500/30";
+                errBubble.textContent = `Error creating job: ${error.message}`;
+                chatContainer.appendChild(errBubble);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
                 return;
             }
 
             const jobId = data[0].id;
             
-            // Append Loading Status Bubble
-            chatContainer.innerHTML += `
-                <div id="job-${jobId}" class="glass-panel p-4 rounded-3xl max-w-[85%] self-start text-sm text-slate-700 shadow-sm flex items-center gap-3">
-                    <div class="w-4 h-4 rounded-full border-2 border-orange-500 border-t-transparent animate-spin"></div>
-                    <div>
-                        <p class="font-medium text-slate-800">Job queued in Render...</p>
-                        <p class="text-xs text-slate-500">Triggering background render worker...</p>
+            // Append Initial Progress Card
+            const jobCard = document.createElement('div');
+            jobCard.id = `job-${jobId}`;
+            jobCard.className = "obsidian-glass p-4 rounded-3xl max-w-[90%] w-full self-start text-sm text-zinc-200";
+            jobCard.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="relative w-9 h-9 flex items-center justify-center shrink-0">
+                        <div class="absolute inset-0 rounded-full border-2 border-white/10"></div>
+                        <div class="absolute inset-0 rounded-full border-2 border-amber-400 border-t-transparent animate-spin"></div>
+                        <span class="text-[10px] font-semibold text-amber-300">5%</span>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium text-white text-xs">Connecting to render node...</p>
+                        <p class="text-[11px] text-zinc-400 mt-0.5">Running: 0s • Est. left: ~75s</p>
                     </div>
                 </div>`;
+            chatContainer.appendChild(jobCard);
             chatContainer.scrollTop = chatContainer.scrollHeight;
 
-            // Start polling database for status completion
-            pollJobStatus(jobId);
+            pollJobStatus(jobId, promptText);
         }
 
-        async function pollJobStatus(jobId) {
+        async function pollJobStatus(jobId, promptText) {
+            const startTime = Date.now();
+            const estimatedTotalSeconds = 75;
+
             const interval = setInterval(async () => {
+                const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+                const remainingSeconds = Math.max(0, estimatedTotalSeconds - elapsedSeconds);
+
+                let stepText = "Initializing worker environment...";
+                let progressPercent = 12;
+
+                if (elapsedSeconds > 10 && elapsedSeconds <= 28) {
+                    stepText = "Spinning up Python & FFmpeg engine...";
+                    progressPercent = 36;
+                } else if (elapsedSeconds > 28 && elapsedSeconds <= 52) {
+                    stepText = "Synthesizing video frames with AI...";
+                    progressPercent = 68;
+                } else if (elapsedSeconds > 52 && elapsedSeconds <= 75) {
+                    stepText = "Encoding MP4 & pushing to Cloudflare R2...";
+                    progressPercent = 89;
+                } else if (elapsedSeconds > 75) {
+                    stepText = "Finalizing stream & verifying output...";
+                    progressPercent = 96;
+                }
+
                 const { data, error } = await supabaseClient
                     .from('video_jobs')
                     .select('*')
                     .eq('id', jobId)
                     .single();
 
+                const jobDiv = document.getElementById(`job-${jobId}`);
+                if (!jobDiv) {
+                    clearInterval(interval);
+                    return;
+                }
+
                 if (data && data.status === 'completed') {
                     clearInterval(interval);
-                    const jobDiv = document.getElementById(`job-${jobId}`);
-                    jobDiv.className = "glass-panel p-4 rounded-3xl max-w-[85%] self-start text-sm text-slate-800 shadow-md space-y-3 border-orange-200";
+                    jobDiv.className = "obsidian-glass p-4 rounded-3xl max-w-[90%] w-full self-start text-sm text-zinc-200 space-y-3 border-amber-500/30";
                     jobDiv.innerHTML = `
-                        <div class="flex items-center gap-2 text-orange-600 font-medium">
-                            <span>✨ Video rendered successfully!</span>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2 text-amber-400 font-medium text-xs">
+                                <span>✦ Render Complete</span>
+                                <span class="text-zinc-500 font-normal">(${elapsedSeconds}s)</span>
+                            </div>
+                            <button onclick="copyText('${data.video_url}', this, 'Copied!')" class="text-[11px] bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 px-2.5 py-1 rounded-full text-zinc-300 transition-colors">
+                                Copy URL
+                            </button>
                         </div>
-                        <video controls class="rounded-2xl w-full border border-slate-200 shadow-sm">
+                        <video controls playsinline class="rounded-2xl w-full border border-white/10 bg-black shadow-2xl">
                             <source src="${data.video_url}" type="video/mp4">
                             Your browser does not support the video tag.
                         </video>`;
@@ -166,11 +250,59 @@
                     chatContainer.scrollTop = chatContainer.scrollHeight;
                 } else if (data && data.status === 'failed') {
                     clearInterval(interval);
-                    const jobDiv = document.getElementById(`job-${jobId}`);
-                    jobDiv.className = "glass-panel p-4 rounded-3xl max-w-[85%] self-start text-sm bg-red-50 text-red-700 border-red-200 shadow-sm";
-                    jobDiv.innerHTML = `⚠️ Rendering failed: ${data.error || 'Unknown error occurred'}`;
+                    jobDiv.className = "obsidian-glass p-4 rounded-3xl max-w-[90%] self-start text-sm bg-red-950/40 text-red-300 border-red-500/30";
+                    jobDiv.innerHTML = `⚠️ Render failed: ${data.error || 'Worker encountered an unexpected error'}`;
+                } else {
+                    const debugPayload = JSON.stringify({
+                        jobId,
+                        status: data ? data.status : 'pending',
+                        elapsedSeconds,
+                        remainingSeconds,
+                        progressPercent,
+                        stepText,
+                        prompt: promptText
+                    }, null, 2);
+
+                    jobDiv.innerHTML = `
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <!-- Circular Spinner with Live Percentage Inside -->
+                                <div class="relative w-10 h-10 flex items-center justify-center shrink-0">
+                                    <div class="absolute inset-0 rounded-full border-2 border-white/[0.08]"></div>
+                                    <div class="absolute inset-0 rounded-full border-2 border-amber-400 border-t-transparent animate-spin"></div>
+                                    <span class="text-[10px] font-bold text-amber-300 tracking-tighter">${progressPercent}%</span>
+                                </div>
+
+                                <div class="flex-1 min-w-0">
+                                    <p class="font-medium text-white text-xs truncate">${stepText}</p>
+                                    <div class="flex items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
+                                        <span>Running: <strong class="text-zinc-200 font-medium">${elapsedSeconds}s</strong></span>
+                                        <span class="text-zinc-600">•</span>
+                                        <span>Est. left: <strong class="text-zinc-200 font-medium">~${remainingSeconds}s</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sleek Gradient Progress Track -->
+                            <div class="w-full bg-white/[0.06] h-1.5 rounded-full overflow-hidden">
+                                <div class="bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 h-full transition-all duration-500 rounded-full shadow-[0_0_10px_rgba(245,158,11,0.5)]" style="width: ${progressPercent}%"></div>
+                            </div>
+
+                            <!-- Copyable Status & Debug Controls -->
+                            <div class="flex items-center justify-between pt-1 border-t border-white/[0.05]">
+                                <span class="text-[10px] font-mono text-zinc-500">ID: ${jobId.slice(0, 8)}</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="copyText('${jobId}', this, 'ID Copied')" class="text-[10px] bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.07] px-2 py-0.5 rounded-md text-zinc-300 transition-colors">
+                                        Copy ID
+                                    </button>
+                                    <button data-debug='${debugPayload.replace(/'/g, "&apos;")}' onclick="copyText(this.getAttribute('data-debug'), this, 'Copied!')" class="text-[10px] bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 px-2 py-0.5 rounded-md text-amber-300 transition-colors">
+                                        Copy Debug
+                                    </button>
+                                </div>
+                            </div>
+                        </div>`;
                 }
-            }, 4000);
+            }, 2000);
         }
     </script>
 </body>

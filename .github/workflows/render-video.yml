@@ -1,13 +1,24 @@
 name: Render AI Video Job
 
 on:
+  schedule:
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   repository_dispatch:
     types: [render_video]
 
+concurrency:
+  group: render-video-queue
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -15,18 +26,17 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: "3.10"
 
-      - name: Install System Dependencies (FFmpeg)
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          pip install google-genai boto3 supabase pillow
 
-      - name: Install Python Dependencies
-        run: |
-          pip install requests google-genai boto3 supabase pillow
-
-      - name: Run Video Generation & Upload Worker
+      - name: Process pending video jobs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -35,5 +45,4 @@ jobs:
           CF_SECRET_ACCESS_KEY: ${{ secrets.CF_SECRET_ACCESS_KEY }}
           CF_BUCKET_NAME: ${{ secrets.CF_BUCKET_NAME }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          python worker.py
+        run: python worker.py

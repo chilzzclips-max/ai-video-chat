@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        @keyframes floatOrb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(20px, -30px) scale(1.1); }
+        }
+        .animate-orb-1 {
+            animation: floatOrb 8s ease-in-out infinite;
+        }
+        .animate-orb-2 {
+            animation: floatOrb 10s ease-in-out infinite reverse;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glass-input {
+            background: rgba(20, 20, 30, 0.6);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="h-full bg-[#0a0a0f] text-slate-100 flex flex-col justify-between overflow-hidden relative font-sans">
+
+    <!-- Ambient Animated Background Orbs -->
+    <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 bg-gradient-to-tr from-indigo-500/30 via-teal-400/20 to-pink-500/20 rounded-full blur-3xl pointer-events-none animate-orb-1"></div>
+    <div class="absolute bottom-1/3 left-1/4 w-60 h-60 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full blur-3xl pointer-events-none animate-orb-2"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="relative z-10 p-4 flex items-center justify-between border-b border-white/5 bg-black/20 backdrop-blur-md">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-teal-400 flex items-center justify-center text-xs font-bold shadow-lg shadow-indigo-500/30">AI</div>
+            <span class="text-sm font-medium tracking-wide text-slate-200">Video Generator</span>
+        </div>
+        <div class="glass-panel px-3 py-1 rounded-full text-xs text-indigo-300 flex items-center gap-1.5 shadow-inner">
+            <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
+            Ready
+        </div>
+    </header>
+
+    <!-- Main Chat Stream -->
+    <main id="chat-container" class="relative z-10 flex-1 overflow-y-auto p-4 space-y-4 max-w-lg w-full mx-auto flex flex-col justify-end">
+        <div class="glass-panel p-4 rounded-2xl max-w-[85%] self-start shadow-xl text-sm text-slate-300 border-l-2 border-l-indigo-500">
+            Hey there! Describe what kind of short video you want to create, and I'll spin up the background render worker for you. ✨
+        </div>
+    </main>
+
+    <!-- Bottom Floating Input Bar -->
+    <div class="relative z-10 p-4 max-w-lg w-full mx-auto">
+        <div class="glass-input p-2 rounded-2xl shadow-2xl flex items-center gap-2 transition-all focus-within:border-indigo-500/50 focus-within:ring-2 focus-within:ring-indigo-500/20">
+            <input id="prompt-input" type="text" placeholder="Describe your video..." class="flex-1 bg-transparent px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none">
+            <button onclick="sendPrompt()" class="bg-gradient-to-r from-indigo-600 to-teal-500 hover:opacity-90 transition-opacity p-2.5 rounded-xl text-white shadow-md flex items-center justify-center">
+                <svg class="w-4 h-4 transform rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19V5m0 0l-7 7m7-7l7 7"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://ywtgjdczhbvvysgxwkiv.supabase.co";
+        const SUPABASE_ANON_KEY = "Sb_publishable_K4tPF8PMZNKDgGUtP6Zi-w_u1muB4Si";
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        async function sendPrompt() {
+            const input = document.getElementById('prompt-input');
+            const promptText = input.value.trim();
+            if (!promptText) return;
+
+            const chatContainer = document.getElementById('chat-container');
+            
+            chatContainer.innerHTML += `
+                <div class="glass-panel p-3.5 rounded-2xl max-w-[85%] ml-auto text-sm bg-indigo-600/20 border-indigo-500/30 text-indigo-100 shadow-lg">
+                    ${promptText}
+                </div>`;
+            input.value = '';
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            const { data, error } = await supabaseClient
+                .from('video_jobs')
+                .insert([{ prompt: promptText, status: 'pending' }])
+                .select();
+
+            if (error) {
+                chatContainer.innerHTML += `
+                    <div class="glass-panel p-3.5 rounded-2xl max-w-[85%] text-sm bg-red-950/40 border-red-500/30 text-red-200">
+                        Error creating job: ${error.message}
+                    </div>`;
+                return;
+            }
+
+            const jobId = data[0].id;
+            
+            chatContainer.innerHTML += `
+                <div id="job-${jobId}" class="glass-panel p-4 rounded-2xl max-w-[85%] self-start text-sm text-slate-300 shadow-xl flex items-center gap-3">
+                    <div class="w-4 h-4 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin"></div>
+                    <div>
+                        <p class="font-medium text-slate-200">Job queued...</p>
+                        <p class="text-xs text-slate-400">Triggering GitHub workflow & rendering video...</p>
+                    </div>
+                </div>`;
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+
+            pollJobStatus(jobId);
+        }
+
+        async function pollJobStatus(jobId) {
+            const interval = setInterval(async () => {
+                const { data, error } = await supabaseClient
+                    .from('video_jobs')
+                    .select('*')
+                    .eq('id', jobId)
+                    .single();
+
+                if (data && data.status === 'completed') {
+                    clearInterval(interval);
+                    const jobDiv = document.getElementById(`job-${jobId}`);
+                    jobDiv.className = "glass-panel p-4 rounded-2xl max-w-[85%] self-start text-sm text-slate-200 shadow-xl space-y-3 border-teal-500/30";
+                    jobDiv.innerHTML = `
+                        <div class="flex items-center gap-2 text-teal-400 font-medium">
+                            <span>✨ Video rendered successfully!</span>
+                        </div>
+                        <video controls class="rounded-xl w-full border border-white/10 shadow-lg">
+                            <source src="${data.video_url}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>`;
+                    const chatContainer = document.getElementById('chat-container');
+                    chatContainer.scrollTop = chatContainer.scrollHeight;
+                } else if (data && data.status === 'failed') {
+                    clearInterval(interval);
+                    const jobDiv = document.getElementById(`job-${jobId}`);
+                    jobDiv.className = "glass-panel p-4 rounded-2xl max-w-[85%] self-start text-sm bg-red-950/30 border-red-500/30 text-red-200 shadow-xl";
+                    jobDiv.innerHTML = `⚠️ Rendering failed: ${data.error || 'Unknown error occurred'}`;
+                }
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
